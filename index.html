@@ -42,13 +42,21 @@ label{font-size:13px;color:var(--muted)}
 .game-item input{width:auto;margin:0}
 .game-item span{flex:1;color:var(--text)}
 .badge{background:var(--panel2);padding:6px 9px;border-radius:8px;font-size:12px;color:var(--muted)}
-.stat-line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.stat-line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;align-items:center}
 .hidden{display:none!important}
 .bottom{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;padding:11px 14px;background:var(--panel);border-top:1px solid var(--border);z-index:5}
 .bottom button{flex:1;background:var(--panel2);color:var(--muted)}
 .bottom button.active{background:var(--accent);color:white}
 .winnerBtn{font-size:16px;padding:15px}
 .score-number{font-size:25px;font-weight:bold;color:var(--gold)}
+.chart-wrap{display:flex;justify-content:center;margin:16px auto}
+.chart-circle{width:170px;height:170px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.chart-center{width:105px;height:105px;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.chart-center b{font-size:27px}
+.chart-legend{display:flex;align-items:center;gap:8px}
+.chart-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.game-stat-card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:14px;margin:12px 0}
+.game-stat-card h3{text-align:center;margin:3px 0 10px}
 </style>
 </head>
 <body>
@@ -192,6 +200,7 @@ const FIGHTERS=[
  "Коталь Кан","Герас","Коллектор","Цетрион"
 ];
 
+const COLORS=["#667cff","#ffbd59","#35c99a","#e36b9a"];
 const $=id=>document.getElementById(id);
 
 function load(key,fallback){
@@ -205,9 +214,7 @@ let games=load("rr_games",[...DEFAULT_GAMES]);
 let players=load("rr_players",["@MiNi_gNoM74","@kryishechka"]);
 let playerCount=load("rr_player_count",2);
 let selected=load("rr_selected",[...DEFAULT_GAMES]);
-let stats=load("rr_all",{
- matches:0,sessions:0,players:{},games:{},history:[]
-});
+let stats=load("rr_all",{matches:0,sessions:0,players:{},games:{},history:[]});
 let session=load("rr_session",null);
 let settings=load("rr_settings",{theme:"dark",sound:"on"});
 
@@ -239,12 +246,8 @@ while(players.length<playerCount){
 players=players.slice(0,playerCount);
 
 function validSession(s){
- return s&&
- Array.isArray(s.players)&&
- Array.isArray(s.remainingGames)&&
- Array.isArray(s.selectedGames)&&
- s.score&&
- Array.isArray(s.matches);
+ return s&&Array.isArray(s.players)&&Array.isArray(s.remainingGames)&&
+ Array.isArray(s.selectedGames)&&s.score&&Array.isArray(s.matches);
 }
 
 if(!validSession(session))session=null;
@@ -259,12 +262,6 @@ function save(){
  localStorage.setItem("rr_settings",JSON.stringify(settings));
 }
 
-function escapeHtml(value){
- return String(value).replace(/[&<>"']/g,char=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[char]));
-}
-
 function showTab(tab){
  $("wheelTab").classList.toggle("active",tab==="wheel");
  $("settingsTab").classList.toggle("active",tab==="settings");
@@ -276,9 +273,7 @@ function showTab(tab){
 function changePlayerCount(){
  if(session)return;
  playerCount=Number($("playerCount").value);
- while(players.length<playerCount){
-  players.push("Игрок "+(players.length+1));
- }
+ while(players.length<playerCount)players.push("Игрок "+(players.length+1));
  players=players.slice(0,playerCount);
  save();
  renderAll();
@@ -294,13 +289,11 @@ function renderPlayers(){
   input.value=name;
   input.disabled=!!session;
   input.placeholder="Имя игрока "+(index+1);
-
   input.onchange=()=>{
    players[index]=input.value.trim()||"Игрок "+(index+1);
    save();
    renderAll();
   };
-
   $("playersEditor").append(input);
  });
 }
@@ -318,11 +311,8 @@ function renderGames(){
   checkbox.disabled=!!session;
 
   checkbox.onchange=()=>{
-   if(checkbox.checked&&!selected.includes(game)){
-    selected.push(game);
-   }else{
-    selected=selected.filter(item=>item!==game);
-   }
+   if(checkbox.checked&&!selected.includes(game))selected.push(game);
+   else selected=selected.filter(item=>item!==game);
    save();
   };
 
@@ -333,7 +323,6 @@ function renderGames(){
   remove.className="danger small";
   remove.textContent="×";
   remove.disabled=!!session;
-
   remove.onclick=()=>{
    games=games.filter(item=>item!==game);
    selected=selected.filter(item=>item!==game);
@@ -348,7 +337,6 @@ function renderGames(){
 
 function addGame(){
  if(session)return;
-
  const name=$("newGame").value.trim();
  if(!name)return;
 
@@ -366,7 +354,6 @@ function addGame(){
 
 function restoreGames(){
  if(session)return;
-
  games=[...DEFAULT_GAMES];
  selected=[...DEFAULT_GAMES];
  save();
@@ -376,10 +363,8 @@ function restoreGames(){
 function startSession(){
  if(session){
   const empty=!session.currentGame&&session.matches.length===0;
-
-  if(empty){
-   session=null;
-  }else{
+  if(empty)session=null;
+  else{
    alert("Сначала заверши текущую сессию");
    return;
   }
@@ -400,9 +385,7 @@ function startSession(){
   mk:{fighters:[],step:0}
  };
 
- players.forEach(player=>{
-  session.score[player]=0;
- });
+ players.forEach(player=>session.score[player]=0);
 
  $("finishPanel").classList.add("hidden");
  $("gameResult").textContent="Сессия началась!";
@@ -440,11 +423,7 @@ function drawWheel(canvasId,labels,rotation){
   ctx.arc(cx,cy,r,start,start+step);
   ctx.closePath();
 
-  ctx.fillStyle=[
-   "#465bd5","#8c4cba","#d15a70",
-   "#248b9a","#bd8b36"
-  ][index%5];
-
+  ctx.fillStyle=["#465bd5","#8c4cba","#d15a70","#248b9a","#bd8b36"][index%5];
   ctx.fill();
   ctx.strokeStyle="#fff";
   ctx.lineWidth=3;
@@ -474,7 +453,6 @@ function animateWheel(canvasId,labels,index,type,callback){
  const isGame=type==="game";
  const start=isGame?gameAngle:fighterAngle;
  const step=Math.PI*2/labels.length;
-
  const target=-(index+0.5)*step;
  const delta=((target-start)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
  const end=start+delta+Math.PI*2*6;
@@ -575,13 +553,9 @@ function spinGame(){
 }
 
 function spinFighter(){
- if(!session||!session.currentGame)return;
- if(fighterSpinning)return;
+ if(!session||!session.currentGame||fighterSpinning)return;
 
- const available=FIGHTERS.filter(
-  fighter=>!session.mk.fighters.includes(fighter)
- );
-
+ const available=FIGHTERS.filter(f=>!session.mk.fighters.includes(f));
  if(!available.length)return;
 
  fighterSpinning=true;
@@ -598,18 +572,12 @@ function spinFighter(){
 
   $("fighterResult").textContent="Выпал: "+fighter;
   $("fighterChosen").textContent=session.mk.fighters
-   .map((f,i)=>session.players[i]+": "+f)
-   .join("  |  ");
+   .map((f,i)=>session.players[i]+": "+f).join("  |  ");
 
   if(session.mk.fighters.length===1){
    $("fighterStep").textContent="Теперь персонаж для "+session.players[1];
    $("fighterSpin").disabled=false;
-
-   drawWheel(
-    "fighterWheel",
-    FIGHTERS.filter(f=>!session.mk.fighters.includes(f)),
-    fighterAngle
-   );
+   drawWheel("fighterWheel",FIGHTERS.filter(f=>!session.mk.fighters.includes(f)),fighterAngle);
   }else{
    $("fighterStep").textContent="Персонажи выбраны!";
    $("fighterSpin").disabled=true;
@@ -670,7 +638,6 @@ function recordWinner(winner){
  renderAll();
 
  $("gameResult").textContent="Победитель: "+winner+" (+1)";
-
  $("mkPanel").classList.add("hidden");
  $("winnerPanel").classList.add("hidden");
 
@@ -705,18 +672,12 @@ function renderSession(){
  const active=!!session;
 
  $("sessionStatus").textContent=active?"Сессия идёт":"Сессия не начата";
-
- $("remainingCount").textContent=active
-  ?session.remainingGames.length+" игр осталось"
-  :"0 игр осталось";
-
+ $("remainingCount").textContent=active?session.remainingGames.length+" игр осталось":"0 игр осталось";
  $("sessionControls").classList.toggle("hidden",active);
  $("activeControls").classList.toggle("hidden",!active);
 
  $("gameSpin").disabled=
-  !active||
-  gameSpinning||
-  fighterSpinning||
+  !active||gameSpinning||fighterSpinning||
   !!(session&&session.currentGame)||
   !(session&&session.remainingGames.length);
 
@@ -745,15 +706,11 @@ function renderSession(){
   if(isMK){
    $("mkPanel").classList.remove("hidden");
 
-   const available=FIGHTERS.filter(
-    fighter=>!session.mk.fighters.includes(fighter)
-   );
-
+   const available=FIGHTERS.filter(f=>!session.mk.fighters.includes(f));
    drawWheel("fighterWheel",available,fighterAngle);
 
    $("fighterChosen").textContent=session.mk.fighters
-    .map((f,i)=>session.players[i]+": "+f)
-    .join("  |  ");
+    .map((f,i)=>session.players[i]+": "+f).join("  |  ");
 
    if(session.mk.fighters.length===0){
     $("fighterStep").textContent="Персонаж для "+session.players[0];
@@ -798,8 +755,7 @@ function endSession(){
  scores.sort((a,b)=>b.n-a.n);
 
  const winner=scores.length>1&&scores[0].n===scores[1].n
-  ?"Ничья"
-  :scores[0].name;
+  ?"Ничья":scores[0].name;
 
  stats.sessions++;
 
@@ -811,7 +767,6 @@ function endSession(){
  });
 
  stats.history=stats.history.slice(0,50);
-
  session=null;
  save();
  renderAll();
@@ -842,8 +797,11 @@ function endSession(){
  $("finishPanel").classList.remove("hidden");
 }
 
+/* НОВАЯ КРУГОВАЯ СТАТИСТИКА */
+
 function renderStats(){
- $("stats").innerHTML="";
+ const container=$("stats");
+ container.innerHTML="";
 
  const addLine=(name,value)=>{
   const line=document.createElement("div");
@@ -856,40 +814,162 @@ function renderStats(){
   right.textContent=value;
 
   line.append(left,right);
-  $("stats").append(line);
+  container.append(line);
  };
 
- addLine("Всего матчей",stats.matches);
- addLine("Завершено сессий",stats.sessions);
+ addLine("Всего матчей",stats.matches||0);
+ addLine("Завершено сессий",stats.sessions||0);
 
- const title=document.createElement("h3");
- title.textContent="Победы игроков";
- $("stats").append(title);
+ const playerTitle=document.createElement("h3");
+ playerTitle.textContent="Общие победы игроков";
+ playerTitle.style.marginTop="20px";
+ container.append(playerTitle);
 
- const playerNames=new Set([
+ const allPlayerNames=new Set([
   ...Object.keys(stats.players),
   ...players
  ]);
 
- if(!playerNames.size){
-  addLine("Пока нет данных","—");
- }
-
- playerNames.forEach(player=>{
+ allPlayerNames.forEach(player=>{
   addLine(player,stats.players[player]||0);
  });
 
  const gameTitle=document.createElement("h3");
- gameTitle.textContent="Матчи по играм";
- $("stats").append(gameTitle);
+ gameTitle.textContent="Круговая статистика по играм";
+ gameTitle.style.marginTop="25px";
+ container.append(gameTitle);
 
- if(!Object.keys(stats.games).length){
-  addLine("Пока нет данных","—");
- }else{
-  Object.entries(stats.games).forEach(([game,count])=>{
-   addLine(game,count);
-  });
+ // Подсчитываем победы по каждой игре из истории матчей.
+ const gameWins={};
+
+ games.forEach(game=>{
+  gameWins[game]={};
+ });
+
+ function addMatch(match){
+  if(!match||!match.game||!match.winner)return;
+
+  if(!gameWins[match.game]){
+   gameWins[match.game]={};
+  }
+
+  gameWins[match.game][match.winner]=
+   (gameWins[match.game][match.winner]||0)+1;
  }
+
+ stats.history.forEach(item=>{
+  (item.matches||[]).forEach(addMatch);
+ });
+
+ // Учитываем также матчи текущей сессии.
+ if(session){
+  session.matches.forEach(addMatch);
+ }
+
+ Object.entries(gameWins).forEach(([game,wins])=>{
+  const total=Object.values(wins).reduce((a,b)=>a+b,0);
+
+  const card=document.createElement("div");
+  card.className="game-stat-card";
+
+  const heading=document.createElement("h3");
+  heading.textContent=game;
+  card.append(heading);
+
+  if(total===0){
+   const empty=document.createElement("p");
+   empty.className="muted";
+   empty.style.textAlign="center";
+   empty.textContent="Пока нет сыгранных матчей";
+   card.append(empty);
+   container.append(card);
+   return;
+  }
+
+  // Данные игроков для диаграммы.
+  const entries=players.map((player,index)=>({
+   name:player,
+   wins:wins[player]||0,
+   color:COLORS[index%COLORS.length]
+  }));
+
+  // Добавляем игроков из старой статистики,
+  // даже если их сейчас нет в настройках.
+  Object.keys(wins).forEach(player=>{
+   if(!entries.some(entry=>entry.name===player)){
+    entries.push({
+     name:player,
+     wins:wins[player],
+     color:COLORS[entries.length%COLORS.length]
+    });
+   }
+  });
+
+  // Строим conic-gradient.
+  let current=0;
+  const segments=[];
+
+  entries.forEach(entry=>{
+   const percent=entry.wins/total*100;
+
+   if(percent>0){
+    segments.push(
+     `${entry.color} ${current}% ${current+percent}%`
+    );
+    current+=percent;
+   }
+  });
+
+  const chartWrap=document.createElement("div");
+  chartWrap.className="chart-wrap";
+
+  const chart=document.createElement("div");
+  chart.className="chart-circle";
+  chart.style.background=`conic-gradient(${segments.join(",")})`;
+
+  const center=document.createElement("div");
+  center.className="chart-center";
+
+  const number=document.createElement("b");
+  number.textContent=total;
+
+  const caption=document.createElement("span");
+  caption.className="muted";
+  caption.textContent="матчей";
+
+  center.append(number,caption);
+  chart.append(center);
+  chartWrap.append(chart);
+  card.append(chartWrap);
+
+  // Легенда и проценты.
+  entries.forEach(entry=>{
+   const percent=entry.wins/total*100;
+
+   const line=document.createElement("div");
+   line.className="stat-line";
+
+   const left=document.createElement("div");
+   left.className="chart-legend";
+
+   const dot=document.createElement("span");
+   dot.className="chart-dot";
+   dot.style.background=entry.color;
+
+   const name=document.createElement("span");
+   name.textContent=entry.name;
+
+   left.append(dot,name);
+
+   const right=document.createElement("b");
+   right.textContent=percent.toFixed(1)+"%";
+
+   line.append(left,right);
+   card.append(line);
+  });
+
+  container.append(card);
+ });
 }
 
 function renderHistory(){
@@ -994,7 +1074,7 @@ function makeTournament(){
   line.className="stat-line";
 
   line.textContent=i+1<shuffled.length
-   ?shuffled[i]+"  VS  "+shuffled[i+1]
+   ?shuffled[i]+" VS "+shuffled[i+1]
    :shuffled[i]+" — проходит дальше";
 
   output.append(line);
@@ -1002,7 +1082,7 @@ function makeTournament(){
 
  const note=document.createElement("p");
  note.className="muted";
- note.textContent="Это схема пар первого раунда, результаты турнира здесь не сохраняются.";
+ note.textContent="Это схема пар первого раунда. Результаты турнира не сохраняются.";
  output.append(note);
 }
 
