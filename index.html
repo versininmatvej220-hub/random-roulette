@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Roulette</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px 14px;background:#090d18;color:white;font-family:Arial,sans-serif}
+.app{max-width:480px;margin:auto}
+header{text-align:center;margin:15px 0 25px}
+header h1{color:#e6b65e;letter-spacing:2px}
+header p,.hint{color:#929bad;font-size:12px}
+.panel{background:#151c2b;border:1px solid #30394c;border-radius:18px;padding:17px;margin-top:18px;text-align:center}
+.wheel-wrap{position:relative;width:100%;max-width:340px;margin:15px auto}
+canvas{width:100%;display:block}
+.pointer{position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid white}
+#result{color:#e6b65e;font-size:24px;font-weight:bold;min-height:32px;margin:15px 0}
+#spin{width:100%;padding:17px;background:#e6b65e;color:#171717;border:0;border-radius:12px;font-size:18px;font-weight:bold}
+#spin:disabled{opacity:.5}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.game{padding:13px 5px;background:#242d40;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
+.game:last-child:nth-child(odd){grid-column:span 2}
+.game.active{border:2px solid #e6b65e}
+#history{line-height:1.9;text-align:left;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🎡 RANDOM ROULETTE</h1>
+<p>YOUR GAME. YOUR LUCK.</p>
+</header>
+
+<div class="panel">
+<div class="games">
+<button class="game active">🏒 NHL</button>
+<button class="game">🥷 MORTAL KOMBAT</button>
+<button class="game">🏎️ FORMULA 1</button>
+<button class="game">⚽ FIFA</button>
+<button class="game">🥊 UFC</button>
+</div>
+</div>
+
+<div class="panel">
+<div id="stage" style="color:#e6b65e;font-weight:bold">ГЛАВНАЯ РУЛЕТКА</div>
+<div class="wheel-wrap">
+<div class="pointer"></div>
+<canvas id="wheel" width="600" height="600"></canvas>
+</div>
+<div id="result">ГОТОВ?</div>
+<button id="spin">🎡 КРУТИТЬ</button>
+<p class="hint" id="status">Запускай главную рулетку!</p>
+</div>
+
+<div class="panel">
+<h3 style="color:#e6b65e">🏆 РЕЗУЛЬТАТЫ</h3>
+<div id="history">Пока результатов нет</div>
+<button id="reset" style="margin-top:15px;padding:12px;width:100%;background:#29364d;color:white;border:0;border-radius:10px">НОВАЯ ИГРА</button>
+</div>
+</div>
+
+<script>
+const games=[
+"🏒 NHL","🥷 MORTAL KOMBAT","🏎️ FORMULA 1","⚽ FIFA","🥊 UFC"
+];
+
+const fighters=[
+"Скорпион","Саб-Зиро","Лю Кан","Кун Лао","Райдэн",
+"Джонни Кейдж","Соня Блейд","Кэсси Кейдж","Джакс",
+"Джеки Бриггс","Китана","Джейд","Скарлет","Нуб Сайбот",
+"Кабал","Кано","Барака","Эррон Блэк","Ди'Вора",
+"Коталь Кан","Герас","Коллектор","Цетрион"
+];
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+const stage=document.getElementById("stage");
+const result=document.getElementById("result");
+const status=document.getElementById("status");
+const spin=document.getElementById("spin");
+const history=document.getElementById("history");
+
+let rotation=0;
+let busy=false;
+let currentItems=games;
+let results=[];
+let phase="main";
+
+function draw(){
+ const items=currentItems;
+ const n=items.length;
+ const step=2*Math.PI/n;
+ ctx.clearRect(0,0,600,600);
+ ctx.save();
+ ctx.translate(300,300);
+ ctx.rotate(rotation);
+ for(let i=0;i<n;i++){
+  const start=-Math.PI/2+i*step;
+  const end=start+step;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.arc(0,0,285,start,end);
+  ctx.closePath();
+  ctx.fillStyle=["#b63d39","#245d99","#23836c","#874c9b","#c17a2b","#395eae"][i%6];
+  ctx.fill();
+  ctx.strokeStyle="#f2d394";
+  ctx.lineWidth=3;
+  ctx.stroke();
+  ctx.save();
+  ctx.rotate(start+step/2);
+  ctx.textAlign="right";
+  ctx.textBaseline="middle";
+  ctx.fillStyle="white";
+  ctx.font="bold "+(n>15?"15":"19")+"px Arial";
+  let label=items[i];
+  if(label.length>18)label=label.slice(0,17)+"…";
+  ctx.fillText(label,270,0);
+  ctx.restore();
+ }
+ ctx.beginPath();
+ ctx.arc(0,0,28,0,Math.PI*2);
+ ctx.fillStyle="#101725";
+ ctx.fill();
+ ctx.strokeStyle="#e6b65e";
+ ctx.lineWidth=6;
+ ctx.stroke();
+ ctx.restore();
+}
+
+function showHistory(){
+ history.innerHTML=results.map(x=>"<div>"+x+"</div>").join("");
+}
+
+function runWheel(items,callback){
+ currentItems=items;
+ rotation=0;
+ draw();
+ const n=items.length;
+ const index=Math.floor(Math.random()*n);
+ const step=2*Math.PI/n;
+ const target=-Math.PI/2-(index+0.5)*step;
+ const delta=((target-rotation)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ const start=rotation;
+ const finish=start+Math.PI*2*7+delta;
+ const duration=4800;
+ const began=performance.now();
+
+ function animate(now){
+  const t=Math.min((now-began)/duration,1);
+  const ease=1-Math.pow(1-t,5);
+  rotation=start+(finish-start)*ease;
+  draw();
+  if(t<1){
+   requestAnimationFrame(animate);
+  }else{
+   rotation=finish;
+   draw();
+   callback(items[index],index);
+  }
+ }
+ requestAnimationFrame(animate);
+}
+
+function finish(){
+ busy=false;
+ spin.disabled=false;
+ spin.textContent="🎡 КРУТИТЬ СНОВА";
+}
+
+function start(){
+ if(busy)return;
+ busy=true;
+ spin.disabled=true;
+ spin.textContent="КОЛЕСО КРУТИТСЯ...";
+ results=[];
+ history.textContent="Выбираем игру...";
+ stage.textContent="ЭТАП 1 — ВЫБОР ИГРЫ";
+ result.textContent="...";
+ status.textContent="Главная рулетка вращается!";
+
+ runWheel(games,(game)=>{
+  const clean=game.replace(/^.{2}\s/,"");
+  result.textContent=game;
+  results.push("🎮 Игра: "+game);
+  showHistory();
+
+  if(clean!=="MORTAL KOMBAT"){
+   stage.textContent="ИГРА ВЫБРАНА";
+   status.textContent="Дополнительных рулеток нет.";
+   finish();
+   return;
+  }
+
+  status.textContent="Запускаем рулетки персонажей!";
+  setTimeout(()=>chooseFighter(1,[]),1000);
+ });
+}
+
+function chooseFighter(player,chosen){
+ stage.textContent="ЭТАП "+(player+1)+" — ИГРОК "+player;
+ result.textContent="...";
+ status.textContent="Выбираем персонажа игроку "+player;
+ spin.textContent="ВЫБИРАЕМ...";
+
+ const available=fighters.filter(f=>!chosen.includes(f));
+
+ runWheel(available,(fighter)=>{
+  chosen.push(fighter);
+  results.push("👤 Игрок "+player+": "+fighter);
+  showHistory();
+  result.textContent=fighter;
+  status.textContent="Игрок "+player+" — "+fighter;
+
+  if(player===1){
+   setTimeout(()=>chooseFighter(2,chosen),1300);
+  }else{
+   stage.textContent="МАТЧ ГОТОВ!";
+   result.textContent="🥷 "+chosen[0]+" VS "+chosen[1];
+   status.textContent="Оба персонажа выбраны. Приятной игры!";
+   finish();
+  }
+ });
+}
+
+spin.addEventListener("click",start);
+
+document.getElementById("reset").addEventListener("click",()=>{
+ if(busy)return;
+ rotation=0;
+ currentItems=games;
+ results=[];
+ stage.textContent="ГЛАВНАЯ РУЛЕТКА";
+ result.textContent="ГОТОВ?";
+ status.textContent="Запускай главную рулетку!";
+ history.textContent="Пока результатов нет";
+ spin.textContent="🎡 КРУТИТЬ";
+ draw();
+});
+
+draw();
+</script>
+</body>
+</html>
