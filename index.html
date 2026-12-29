@@ -1,359 +1,122 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Random Roulette</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d20">
+<title>RANDOM ROULETTE</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px 14px;background:#090d18;color:white;font-family:Arial,sans-serif}
-.app{max-width:480px;margin:auto}
-header{text-align:center;margin:15px 0 25px}
-header h1{color:#e6b65e;letter-spacing:2px}
-header p,.hint{color:#929bad;font-size:12px}
-.panel{background:#151c2b;border:1px solid #30394c;border-radius:18px;padding:17px;margin-top:18px;text-align:center}
-.wheel-wrap{position:relative;width:100%;max-width:340px;margin:15px auto}
-canvas{width:100%;display:block}
-.pointer{position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid white}
-#result{color:#e6b65e;font-size:24px;font-weight:bold;min-height:32px;margin:15px 0;overflow-wrap:anywhere}
-#spin{width:100%;padding:17px;background:#e6b65e;color:#171717;border:0;border-radius:12px;font-size:18px;font-weight:bold}
-#spin:disabled{opacity:.5}
-.games{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.game-row{display:flex;align-items:stretch;gap:4px;min-width:0}
-.game{flex:1;min-width:0;padding:13px 5px;background:#242d40;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
-.game-row:last-child:nth-child(odd){grid-column:span 2}
-.remove{width:35px;background:#632f38;color:white;border:0;border-radius:9px;font-size:17px}
-#restore{margin-top:12px;padding:12px;width:100%;background:#29364d;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
-#history{line-height:1.9;text-align:left;font-size:14px;overflow-wrap:anywhere}
-button{cursor:pointer}
+:root{--bg:#080d20;--panel:#111a33;--panel2:#172342;--text:#f4f6ff;--muted:#9ba8c7;--gold:#f3c969;--line:#293657;--accent:#6e8cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#1d2b53 0,var(--bg) 48%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+body.light{--bg:#edf1fb;--panel:#fff;--panel2:#e8edfa;--text:#17213a;--muted:#66718b;--line:#d5dced;background:var(--bg)}
+body.purple{--bg:#140c25;--panel:#24163b;--panel2:#30204c;--text:#fff7ff;--muted:#c0aecd;--line:#49315f;--gold:#e5a9ff}
+.wrap{max-width:760px;margin:auto;padding:18px 14px 40px}.brand{text-align:center;padding:12px 0 18px}.brand h1{font-size:27px;letter-spacing:3px;margin:0;color:var(--gold)}.brand p{margin:4px 0 0;color:var(--muted);font-size:11px;letter-spacing:3px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.tab,.btn,.smallbtn{border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);padding:12px 10px;font-weight:750;cursor:pointer}.tab.active{background:var(--gold);color:#171522;border-color:var(--gold)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 10px 28px #0002}.panel h2,.panel h3{margin:0 0 12px}.muted{color:var(--muted)}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.playerbox{background:var(--panel2);padding:10px;border-radius:12px}.playerbox label,.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.playerbox input,.field input,.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:10px;border-radius:9px;font:inherit;min-width:0}
+.btn.primary{background:var(--gold);color:#191724;border-color:var(--gold)}.btn.danger{border-color:#a44b5a;color:#ff9eaa}.btn:disabled{opacity:.45;cursor:not-allowed}.smallbtn{padding:7px 10px;font-size:12px}.section-title{font-size:13px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:9px}
+.game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.game{display:flex;align-items:center;gap:8px;background:var(--panel2);padding:9px;border-radius:10px;font-size:13px}.game input{accent-color:var(--gold)}.game button{margin-left:auto;background:none;border:0;color:#ff9eaa;font-size:17px}
+.wheel-wrap{text-align:center;padding:5px 0 12px}.wheel{width:min(78vw,320px);height:min(78vw,320px);max-width:320px;max-height:320px;margin:0 auto;position:relative}.wheel canvas{width:100%;height:100%;filter:drop-shadow(0 8px 18px #0005)}.pointer{position:absolute;z-index:2;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid var(--gold);filter:drop-shadow(0 2px 3px #0008)}
+.current-game{font-size:23px;font-weight:850;color:var(--gold);margin:8px}.fighter{font-size:14px;color:var(--muted);margin:5px}.progress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}.winner-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.winner-buttons .btn{min-height:48px}
+.result{padding:13px;border-radius:12px;background:var(--panel2);text-align:center;margin-top:10px}.score{font-size:26px;font-weight:900;color:var(--gold)}.hidden{display:none!important}.field{margin:8px 0}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{background:var(--panel2);padding:12px;border-radius:12px}.stat strong{display:block;font-size:22px;color:var(--gold)}.stat span{font-size:12px;color:var(--muted)}.table{width:100%;border-collapse:collapse;font-size:13px}.table td,.table th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:left}.table th{color:var(--muted);font-weight:600}.empty{color:var(--muted);text-align:center;padding:16px}.note{font-size:12px;color:var(--muted)}.settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pill{font-size:11px;background:var(--panel2);border-radius:20px;padding:5px 9px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:11px;padding:20px 0}
+@media(max-width:420px){.players{grid-template-columns:1fr 1fr}.game-list{grid-template-columns:1fr 1fr}.panel{padding:12px}.tab{font-size:12px}}
 </style>
 </head>
 <body>
-<div class="app">
-<header>
-<h1>🎡 RANDOM ROULETTE</h1>
-<p>YOUR GAME. YOUR LUCK.</p>
-</header>
+<div class="wrap">
+<header class="brand"><h1>RANDOM ROULETTE</h1><p>PLAY • SPIN • WIN</p></header>
+<nav class="tabs"><button class="tab active" data-tab="session">🎮 ТЕКУЩАЯ ИГРА</button><button class="tab" data-tab="stats">🏆 ОБЩАЯ СТАТИСТИКА</button></nav>
 
-<div class="panel">
-<h3 style="color:#e6b65e">🎮 СПИСОК ИГР</h3>
-<div class="games" id="games"></div>
-<button id="restore">↻ ВОССТАНОВИТЬ ВСЕ ИГРЫ</button>
-<p class="hint">Нажми ✖ рядом с игрой, чтобы удалить её из рулетки.</p>
+<main id="sessionPage">
+<section class="panel">
+<div class="row between"><h2>Игроки</h2><span class="pill">2–4 игрока</span></div>
+<div class="field"><label>Количество игроков</label><select id="playerCount"><option value="2">2 игрока</option><option value="3">3 игрока</option><option value="4">4 игрока</option></select></div>
+<div class="players" id="players"></div>
+</section>
+<section class="panel">
+<div class="row between"><h2>Игры для рулетки</h2><button class="smallbtn" id="restoreGames">Вернуть стандартные</button></div>
+<div class="game-list" id="gameList"></div>
+<div class="row" style="margin-top:10px"><input id="newGame" placeholder="Название новой игры" style="flex:1;min-width:130px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px"><button class="smallbtn" id="addGame">＋ Добавить</button></div>
+<p class="note">Игры могут выпадать повторно. Выбранные игры можно менять до начала сессии.</p>
+</section>
+<section class="panel">
+<div class="row between"><h2>Сессия</h2><span class="pill" id="sessionStatus">Не начата</span></div>
+<div class="row between"><span class="muted" id="progressText">Матчей сыграно: 0</span><span class="muted" id="sessionScoreText">Счёт: 0 : 0</span></div>
+<div class="progress"><span id="progressBar"></span></div>
+<div class="row"><button class="btn primary" id="startSession">▶ Начать сессию</button><button class="btn danger" id="endSession" disabled>Завершить сессию</button></div>
+<div class="wheel-wrap"><div class="wheel"><div class="pointer"></div><canvas id="wheel" width="640" height="640"></canvas></div><div class="current-game" id="currentGame">Выбери игры и начни сессию</div><div class="fighter" id="fighters"></div></div>
+<div class="row" style="justify-content:center"><button class="btn primary" id="spin" disabled>🎲 Крутить рулетку</button></div>
+<div id="winnerArea" class="hidden">
+<div class="result"><div class="section-title">Кто победил в этом матче?</div><div class="winner-buttons" id="winnerButtons"></div></div>
 </div>
+<div id="sessionResult" class="hidden result"></div>
+</section>
+<section class="panel">
+<div class="row between"><h3>Настройки</h3><span class="pill">Сохраняются на устройстве</span></div>
+<div class="settings">
+<div class="field"><label>Тема</label><select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="purple">Фиолетовая</option></select></div>
+<div class="field"><label>Звук</label><select id="sound"><option value="on">Включён</option><option value="off">Выключен</option></select></div>
+</div>
+</section>
+</main>
 
-<div class="panel">
-<div id="stage" style="color:#e6b65e;font-weight:bold">ГЛАВНАЯ РУЛЕТКА</div>
-<div class="wheel-wrap">
-<div class="pointer"></div>
-<canvas id="wheel" width="600" height="600"></canvas>
+<main id="statsPage" class="hidden">
+<section class="panel"><h2>Общая статистика</h2><div class="stats-grid" id="summaryStats"></div></section>
+<section class="panel"><h3>Победы игроков</h3><div id="playerStats"></div></section>
+<section class="panel"><h3>Победы по играм</h3><div id="gameStats"></div></section>
+<section class="panel"><h3>История сессий</h3><div id="sessionHistory"></div></section>
+<section class="panel"><h3>История матчей</h3><div id="matchHistory"></div></section>
+<section class="panel"><div class="row between"><h3>Турнирная сетка</h3><span class="pill">2 или 4 игрока</span></div>
+<p class="note">Отдельный мини-турнир на выбывание. Победитель каждого матча проходит дальше.</p>
+<div class="field"><label>Игроки турнира (имена через запятую)</label><input id="tournamentNames" placeholder="@Игрок1, @Игрок2, @Игрок3, @Игрок4"></div>
+<button class="btn primary" id="makeTournament">Создать сетку</button><div id="tournamentBoard"></div></section>
+<section class="panel"><h3>Управление статистикой</h3><p class="note">Сброс удалит общую статистику на этом устройстве. Текущие настройки и список игр останутся.</p><button class="btn danger" id="resetStats">Сбросить общую статистику</button></section>
+</main>
+<div class="footer">RANDOM ROULETTE • данные хранятся в браузере этого устройства</div>
 </div>
-<div id="result">ГОТОВ?</div>
-<button id="spin">🎡 КРУТИТЬ</button>
-<p class="hint" id="status">Запускай главную рулетку!</p>
-</div>
-
-<div class="panel">
-<h3 style="color:#e6b65e">🏆 РЕЗУЛЬТАТЫ</h3>
-<div id="history">Пока результатов нет</div>
-<button id="reset" style="margin-top:15px;padding:12px;width:100%;background:#29364d;color:white;border:0;border-radius:10px">НОВАЯ ИГРА</button>
-</div>
-</div>
-
 <script>
-const defaultGames=[
-"🏒 NHL",
-"🥷 MORTAL KOMBAT",
-"🏎️ FORMULA 1",
-"⚽ FIFA",
-"🥊 UFC"
-];
-
-let games=[...defaultGames];
-
-const fighters=[
-"Скорпион","Саб-Зиро","Лю Кан","Кун Лао","Райдэн",
-"Джонни Кейдж","Соня Блейд","Кэсси Кейдж","Джакс",
-"Джеки Бриггс","Китана","Джейд","Скарлет","Нуб Сайбот",
-"Кабал","Кано","Барака","Эррон Блэк","Ди'Вора",
-"Коталь Кан","Герас","Коллектор","Цетрион"
-];
-
-const canvas=document.getElementById("wheel");
-const ctx=canvas.getContext("2d");
-const stage=document.getElementById("stage");
-const result=document.getElementById("result");
-const status=document.getElementById("status");
-const spin=document.getElementById("spin");
-const history=document.getElementById("history");
-const gamesBox=document.getElementById("games");
-
-let rotation=0;
-let busy=false;
-let currentItems=games;
-let results=[];
-
-function renderGames(){
- gamesBox.innerHTML="";
-
- if(games.length===0){
-  gamesBox.innerHTML='<p style="color:#929bad;grid-column:span 2">Список пуст. Восстанови игры.</p>';
-  spin.disabled=true;
- }else{
-  spin.disabled=false;
- }
-
- games.forEach((game,index)=>{
-  const row=document.createElement("div");
-  row.className="game-row";
-
-  const name=document.createElement("div");
-  name.className="game";
-  name.textContent=game;
-
-  const remove=document.createElement("button");
-  remove.className="remove";
-  remove.textContent="✖";
-  remove.title="Удалить игру";
-  remove.addEventListener("click",()=>{
-   if(busy)return;
-   games.splice(index,1);
-   currentItems=games;
-   renderGames();
-   rotation=0;
-   draw();
-   result.textContent="ГОТОВ?";
-   status.textContent="Игра удалена из списка.";
-  });
-
-  row.appendChild(name);
-  row.appendChild(remove);
-  gamesBox.appendChild(row);
- });
-}
-
-function draw(){
- const items=currentItems;
- const n=items.length;
- ctx.clearRect(0,0,600,600);
-
- if(n===0){
-  ctx.beginPath();
-  ctx.arc(300,300,285,0,Math.PI*2);
-  ctx.fillStyle="#242d40";
-  ctx.fill();
-  return;
- }
-
- const step=2*Math.PI/n;
-
- ctx.save();
- ctx.translate(300,300);
- ctx.rotate(rotation);
-
- for(let i=0;i<n;i++){
-  const start=-Math.PI/2+i*step;
-  const end=start+step;
-
-  ctx.beginPath();
-  ctx.moveTo(0,0);
-  ctx.arc(0,0,285,start,end);
-  ctx.closePath();
-  ctx.fillStyle=["#b63d39","#245d99","#23836c","#874c9b","#c17a2b","#395eae"][i%6];
-  ctx.fill();
-  ctx.strokeStyle="#f2d394";
-  ctx.lineWidth=3;
-  ctx.stroke();
-
-  ctx.save();
-  ctx.rotate(start+step/2);
-  ctx.textAlign="right";
-  ctx.textBaseline="middle";
-  ctx.fillStyle="white";
-  ctx.font="bold "+(n>15?"15":"19")+"px Arial";
-
-  let label=items[i];
-  if(label.length>18)label=label.slice(0,17)+"…";
-
-  ctx.fillText(label,270,0);
-  ctx.restore();
- }
-
- ctx.beginPath();
- ctx.arc(0,0,28,0,Math.PI*2);
- ctx.fillStyle="#101725";
- ctx.fill();
- ctx.strokeStyle="#e6b65e";
- ctx.lineWidth=6;
- ctx.stroke();
- ctx.restore();
-}
-
-function showHistory(){
- history.innerHTML=results.map(x=>{
-  const div=document.createElement("div");
-  div.textContent=x;
-  return div.outerHTML;
- }).join("");
-}
-
-function runWheel(items,callback){
- currentItems=items;
- rotation=0;
- draw();
-
- const n=items.length;
-
- if(n===0){
-  callback(null,-1);
-  return;
- }
-
- const index=Math.floor(Math.random()*n);
- const step=2*Math.PI/n;
-
- // Центр выбранного сектора точно совмещается со стрелкой сверху.
- const target=-(index+0.5)*step;
-
- const delta=((target-rotation)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
- const start=rotation;
- const finish=start+Math.PI*2*7+delta;
-
- const duration=4800;
- const began=performance.now();
-
- function animate(now){
-  const t=Math.min((now-began)/duration,1);
-  const ease=1-Math.pow(1-t,5);
-
-  rotation=start+(finish-start)*ease;
-  draw();
-
-  if(t<1){
-   requestAnimationFrame(animate);
-  }else{
-   rotation=finish;
-   draw();
-   callback(items[index],index);
-  }
- }
-
- requestAnimationFrame(animate);
-}
-
-function finish(){
- busy=false;
- spin.disabled=games.length===0;
- spin.textContent="🎡 КРУТИТЬ СНОВА";
-}
-
-function start(){
- if(busy)return;
-
- if(games.length===0){
-  result.textContent="НЕТ ИГР";
-  status.textContent="Восстанови список игр.";
-  return;
- }
-
- busy=true;
- spin.disabled=true;
- spin.textContent="КОЛЕСО КРУТИТСЯ...";
-
- results=[];
- history.textContent="Выбираем игру...";
-
- stage.textContent="ЭТАП 1 — ВЫБОР ИГРЫ";
- result.textContent="...";
- status.textContent="Главная рулетка вращается!";
-
- runWheel([...games],(game)=>{
-  result.textContent=game;
-  results.push("🎮 Игра: "+game);
-  showHistory();
-
-  if(!game.includes("MORTAL KOMBAT")){
-   stage.textContent="ИГРА ВЫБРАНА";
-   status.textContent="Дополнительных рулеток нет.";
-   finish();
-   return;
-  }
-
-  status.textContent="Запускаем рулетки персонажей!";
-  setTimeout(()=>chooseFighter(1,[]),1000);
- });
-}
-
-function chooseFighter(player,chosen){
- stage.textContent="ЭТАП "+(player+1)+" — ИГРОК "+player;
- result.textContent="...";
- status.textContent="Выбираем персонажа игроку "+player;
- spin.textContent="ВЫБИРАЕМ...";
-
- const available=fighters.filter(f=>!chosen.includes(f));
-
- runWheel(available,(fighter)=>{
-  chosen.push(fighter);
-  results.push("👤 Игрок "+player+": "+fighter);
-  showHistory();
-
-  result.textContent=fighter;
-  status.textContent="Игрок "+player+" — "+fighter;
-
-  if(player===1){
-   setTimeout(()=>chooseFighter(2,chosen),1300);
-  }else{
-   stage.textContent="МАТЧ ГОТОВ!";
-   result.textContent="🥷 "+chosen[0]+" VS "+chosen[1];
-   status.textContent="Оба персонажа выбраны. Приятной игры!";
-   finish();
-  }
- });
-}
-
-spin.addEventListener("click",start);
-
-document.getElementById("reset").addEventListener("click",()=>{
- if(busy)return;
-
- rotation=0;
- currentItems=games;
- results=[];
-
- stage.textContent="ГЛАВНАЯ РУЛЕТКА";
- result.textContent="ГОТОВ?";
- status.textContent="Запускай главную рулетку!";
- history.textContent="Пока результатов нет";
-
- spin.textContent="🎡 КРУТИТЬ";
- spin.disabled=games.length===0;
-
- draw();
-});
-
-document.getElementById("restore").addEventListener("click",()=>{
- if(busy)return;
-
- games=[...defaultGames];
- currentItems=games;
- rotation=0;
- results=[];
-
- renderGames();
- draw();
-
- stage.textContent="ГЛАВНАЯ РУЛЕТКА";
- result.textContent="ГОТОВ?";
- status.textContent="Все пять игр восстановлены!";
- history.textContent="Пока результатов нет";
- spin.textContent="🎡 КРУТИТЬ";
-});
-
-renderGames();
-draw();
+(()=>{
+const DEFAULT_GAMES=['🏒 NHL','🥊 MORTAL KOMBAT','🏎️ FORMULA 1','⚽ FIFA','🥋 UFC'];
+const FIGHTERS=['Скорпион','Саб-Зиро','Лю Кан','Кун Лао','Райдэн','Джонни Кейдж','Соня Блейд','Кэсси Кейдж','Джакс','Джеки Бриггс','Китана','Джейд','Скарлет','Нуб Сайбот','Кабал','Кано','Барака','Эррон Блэк','Ди’Вора','Коталь Кан','Герас','Коллектор','Цетрион'];
+const $=id=>document.getElementById(id);
+const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+let settings=load('rr_settings',{theme:'dark',sound:'on'});
+let games=load('rr_games',DEFAULT_GAMES);
+let participants=load('rr_players',['@MiNi_gNoM74','@kryishechka']);
+let playerCount=load('rr_player_count',2);
+let all=load('rr_all',{matches:0,sessions:0,playerWins:{},gameWins:{},sessionWins:{},sessionHistory:[],matchHistory:[]});
+let session=load('rr_session',null);
+let rotation=0,spinning=false;
+const save=()=>{localStorage.setItem('rr_settings',JSON.stringify(settings));localStorage.setItem('rr_games',JSON.stringify(games));localStorage.setItem('rr_players',JSON.stringify(participants));localStorage.setItem('rr_player_count',playerCount);localStorage.setItem('rr_all',JSON.stringify(all));localStorage.setItem('rr_session',JSON.stringify(session))};
+const cleanName=s=>s.trim()||'Игрок';
+function beep(){if(settings.sound!=='on')return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=520;g.gain.value=.06;o.start();o.stop(c.currentTime+.12)}catch{}}
+function active(){return !!session?.active}
+function score(){return session?.scores||{}}
+function ensureNames(){while(participants.length<playerCount)participants.push('Игрок '+(participants.length+1));participants=participants.slice(0,playerCount)}
+function renderPlayers(){ensureNames();$('playerCount').value=playerCount;$('players').innerHTML=participants.map((p,i)=>`<div class="playerbox"><label>Игрок ${i+1}</label><input data-player="${i}" value="${escapeHtml(p)}" ${active()?'disabled':''}></div>`).join('');$('players').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{participants[+inp.dataset.player]=cleanName(inp.value);save();renderSession()})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderGames(){ $('gameList').innerHTML=games.map((g,i)=>`<label class="game"><input type="checkbox" data-game="${i}" ${session?.selectedGames?.includes(g) || !session?'checked':''} ${active()?'disabled':''}><span>${escapeHtml(g)}</span><button type="button" data-remove="${i}" title="Удалить" ${active()?'disabled':''}>×</button></label>`).join('');$('gameList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{games.splice(+b.dataset.remove,1);save();renderGames()})}
+function selectedGames(){return [...$('gameList').querySelectorAll('input:checked')].map(x=>games[+x.dataset.game])}
+function drawWheel(labels,angle=0){const c=$('wheel'),ctx=c.getContext('2d'),cx=320,cy=320,r=300;ctx.clearRect(0,0,640,640);if(!labels.length){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#283452';ctx.fill();return}const step=Math.PI*2/labels.length;labels.forEach((label,i)=>{const a=-Math.PI/2+i*step+angle;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+step);ctx.closePath();ctx.fillStyle=['#354b82','#80613a','#3e6680','#674b83','#466b60'][i%5];ctx.fill();ctx.strokeStyle='#e7d4a0';ctx.lineWidth=3;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(a+step/2);ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';let t=label.length>19?label.slice(0,18)+'…':label;ctx.fillText(t,r-20,8);ctx.restore()});ctx.beginPath();ctx.arc(cx,cy,34,0,Math.PI*2);ctx.fillStyle='#f3c969';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke()}
+function renderSession(){const started=active();$('sessionStatus').textContent=started?'Идёт сессия':'Не начата';$('startSession').disabled=started;$('endSession').disabled=!started;$('spin').disabled=!started||spinning||!!session.currentGame;$('progressText').textContent='Матчей сыграно: '+(session?.results?.length||0);const sc=score();$('sessionScoreText').textContent=participants.map(p=>sc[p]||0).join(' : ');$('progressBar').style.width=Math.min(100,(session?.results?.length||0)*5)+'%';$('currentGame').textContent=session?.currentGame|| (started?'Нажми «Крутить рулетку»':'Выбери игры и начни сессию');$('fighters').textContent=session?.currentFighters?.length?'Бойцы: '+session.currentFighters.join(' vs '):'';$('winnerArea').classList.toggle('hidden',!started||!session.currentGame);$('sessionResult').classList.toggle('hidden',!session?.endedResult);if(session?.endedResult){const r=session.endedResult;$('sessionResult').innerHTML=`<div class="section-title">Сессия завершена</div><div class="score">${escapeHtml(r.winner||'Ничья')}</div><div>${r.players.map(p=>escapeHtml(p)+' — '+r.scores[p]).join('<br>')}</div><button class="btn primary" id="newSession" style="margin-top:12px">＋ Новая сессия</button>`;$('newSession').onclick=newSession}
+$('winnerButtons').innerHTML=participants.map(p=>`<button class="btn primary" data-winner="${escapeHtml(p)}">${escapeHtml(p)} победил(а)</button>`).join('');$('winnerButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>recordWinner(b.dataset.winner));drawWheel(started&&session.selectedGames?.length?session.selectedGames:games)}
+function startSession(){if(!participants.length||!selectedGames().length){alert('Выбери хотя бы одну игру.');return}session={active:true,selectedGames:selectedGames(),scores:Object.fromEntries(participants.map(p=>[p,0])),results:[],currentGame:null,currentFighters:[],endedResult:null,startedAt:new Date().toISOString()};save();renderGames();renderSession()}
+function spin(){if(!active()||session.currentGame||spinning)return;const pool=session.selectedGames;if(!pool.length){alert('В списке нет игр.');return}spinning=true;$('spin').disabled=true;const idx=Math.floor(Math.random()*pool.length),step=2*Math.PI/pool.length;const target=-(idx+.5)*step;const start=rotation,turns=Math.PI*2*(5+Math.random()*3),end=target-turns;const t0=performance.now(),duration=3000;function frame(now){const t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,4);rotation=start+(end-start)*ease;drawWheel(pool,rotation);if(t<1)requestAnimationFrame(frame);else{rotation=end;session.currentGame=pool[idx];session.currentFighters=session.currentGame.includes('MORTAL KOMBAT')?pickTwo(FIGHTERS):[];spinning=false;beep();save();renderSession()}}requestAnimationFrame(frame)}
+function pickTwo(a){const x=[...a],out=[];for(let i=0;i<2;i++)out.push(x.splice(Math.floor(Math.random()*x.length),1)[0]);return out}
+function recordWinner(winner){if(!active()||!session.currentGame)return;const game=session.currentGame;session.scores[winner]=(session.scores[winner]||0)+1;all.matches++;all.playerWins[winner]=(all.playerWins[winner]||0)+1;all.gameWins[game]??={};all.gameWins[game][winner]=(all.gameWins[game][winner]||0)+1;session.results.push({game,winner,fighters:session.currentFighters||[],at:new Date().toISOString()});all.matchHistory.unshift({game,winner,at:new Date().toISOString()});all.matchHistory=all.matchHistory.slice(0,100);session.currentGame=null;session.currentFighters=[];save();renderSession();renderStats();beep()}
+function endSession(){if(!active())return;if(!session.results.length&&!confirm('В сессии ещё нет сыгранных матчей. Завершить её?'))return;const sorted=participants.map(p=>({p,n:session.scores[p]||0})).sort((a,b)=>b.n-a.n);const winner=sorted.length&&sorted[0].n!==sorted[1]?.n?sorted[0].p:(sorted.length===1?sorted[0].p:'Ничья');const result={winner,players:[...participants],scores:{...session.scores},matches:session.results.length,at:new Date().toISOString()};all.sessions++;if(winner!=='Ничья')all.sessionWins[winner]=(all.sessionWins[winner]||0)+1;all.sessionHistory.unshift(result);all.sessionHistory=all.sessionHistory.slice(0,50);session.active=false;session.currentGame=null;session.endedResult=result;save();renderSession();renderStats()}
+function newSession(){session=null;save();renderGames();renderSession()}
+function renderStats(){const totalSessions=all.sessions||0;$('summaryStats').innerHTML=`<div class="stat"><strong>${all.matches||0}</strong><span>Всего матчей</span></div><div class="stat"><strong>${totalSessions}</strong><span>Завершённых сессий</span></div>`;$('playerStats').innerHTML=participants.concat(Object.keys(all.playerWins).filter(p=>!participants.includes(p))).map(p=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${escapeHtml(p)}</span><strong>${all.playerWins[p]||0} побед в матчах · ${all.sessionWins[p]||0} сессий</strong></div>`).join('')||'<div class="empty">Пока нет результатов</div>';const gs=Object.entries(all.gameWins);$('gameStats').innerHTML=gs.length?gs.map(([g,ws])=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${escapeHtml(g)}</strong><div class="note">${Object.entries(ws).map(([p,n])=>escapeHtml(p)+': '+n).join(' · ')}</div></div>`).join(''):'<div class="empty">Пока нет результатов</div>';$('sessionHistory').innerHTML=all.sessionHistory.length?all.sessionHistory.map(s=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><strong>${escapeHtml(s.winner)}</strong><div class="note">${s.players.map(p=>escapeHtml(p)+' '+s.scores[p]).join(' : ')} · матчей: ${s.matches} · ${new Date(s.at).toLocaleDateString('ru-RU')}</div></div>`).join(''):'<div class="empty">Завершённых сессий пока нет</div>';$('matchHistory').innerHTML=all.matchHistory.length?all.matchHistory.slice(0,25).map(m=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${escapeHtml(m.game)} — ${escapeHtml(m.winner)}</span><span class="note">${new Date(m.at).toLocaleDateString('ru-RU')}</span></div>`).join(''):'<div class="empty">Матчей пока нет</div>'}
+function addGame(){const v=$('newGame').value.trim();if(!v)return;if(games.some(g=>g.toLowerCase()===v.toLowerCase())){alert('Такая игра уже есть.');return}games.push(v);$('newGame').value='';save();renderGames()}
+function makeTournament(){const names=$('tournamentNames').value.split(',').map(cleanName).filter(Boolean);if(![2,4].includes(names.length)){alert('Для сетки нужно указать 2 или 4 имени через запятую.');return}let rounds=[names];while(rounds[rounds.length-1].length>1)rounds.push(Array(Math.ceil(rounds[rounds.length-1].length/2)).fill('Победитель матча'));$('tournamentBoard').innerHTML=rounds.map((r,i)=>`<div class="panel" style="background:var(--panel2)"><strong>${i===rounds.length-1?'Финал':'Раунд '+(i+1)}</strong>${r.map((p,j)=>`<div class="note" style="padding:5px">${escapeHtml(p)}</div>`).join('')}</div>`).join('')+'<p class="note">Сетка создана как схема. Результаты турнира пока не связаны с общей статистикой матчей.</p>'}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('sessionPage').classList.toggle('hidden',b.dataset.tab!=='session');$('statsPage').classList.toggle('hidden',b.dataset.tab!=='stats');if(b.dataset.tab==='stats')renderStats()});
+$('playerCount').onchange=e=>{if(active())return;playerCount=+e.target.value;ensureNames();save();renderPlayers()};
+$('addGame').onclick=addGame;$('newGame').onkeydown=e=>{if(e.key==='Enter')addGame()};$('restoreGames').onclick=()=>{if(active())return;games=[...DEFAULT_GAMES];save();renderGames()};
+$('startSession').onclick=startSession;$('endSession').onclick=endSession;$('spin').onclick=spin;$('resetStats').onclick=()=>{if(confirm('Точно удалить всю общую статистику?')){all={matches:0,sessions:0,playerWins:{},gameWins:{},sessionWins:{},sessionHistory:[],matchHistory:[]};save();renderStats()}};
+$('theme').onchange=e=>{settings.theme=e.target.value;applyTheme();save()};$('sound').onchange=e=>{settings.sound=e.target.value;save()};
+$('makeTournament').onclick=makeTournament;
+function applyTheme(){document.body.classList.remove('light','purple');if(settings.theme!=='dark')document.body.classList.add(settings.theme);$('theme').value=settings.theme;$('sound').value=settings.sound}
+renderPlayers();renderGames();applyTheme();renderSession();renderStats();
+})();
 </script>
 </body>
 </html>
-
-
