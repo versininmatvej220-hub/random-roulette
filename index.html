@@ -16,14 +16,17 @@ header p,.hint{color:#929bad;font-size:12px}
 .wheel-wrap{position:relative;width:100%;max-width:340px;margin:15px auto}
 canvas{width:100%;display:block}
 .pointer{position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid white}
-#result{color:#e6b65e;font-size:24px;font-weight:bold;min-height:32px;margin:15px 0}
+#result{color:#e6b65e;font-size:24px;font-weight:bold;min-height:32px;margin:15px 0;overflow-wrap:anywhere}
 #spin{width:100%;padding:17px;background:#e6b65e;color:#171717;border:0;border-radius:12px;font-size:18px;font-weight:bold}
 #spin:disabled{opacity:.5}
 .games{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.game{padding:13px 5px;background:#242d40;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
-.game:last-child:nth-child(odd){grid-column:span 2}
-.game.active{border:2px solid #e6b65e}
-#history{line-height:1.9;text-align:left;font-size:14px}
+.game-row{display:flex;align-items:stretch;gap:4px;min-width:0}
+.game{flex:1;min-width:0;padding:13px 5px;background:#242d40;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
+.game-row:last-child:nth-child(odd){grid-column:span 2}
+.remove{width:35px;background:#632f38;color:white;border:0;border-radius:9px;font-size:17px}
+#restore{margin-top:12px;padding:12px;width:100%;background:#29364d;color:white;border:1px solid #414b60;border-radius:10px;font-weight:bold}
+#history{line-height:1.9;text-align:left;font-size:14px;overflow-wrap:anywhere}
+button{cursor:pointer}
 </style>
 </head>
 <body>
@@ -34,13 +37,10 @@ canvas{width:100%;display:block}
 </header>
 
 <div class="panel">
-<div class="games">
-<button class="game active">🏒 NHL</button>
-<button class="game">🥷 MORTAL KOMBAT</button>
-<button class="game">🏎️ FORMULA 1</button>
-<button class="game">⚽ FIFA</button>
-<button class="game">🥊 UFC</button>
-</div>
+<h3 style="color:#e6b65e">🎮 СПИСОК ИГР</h3>
+<div class="games" id="games"></div>
+<button id="restore">↻ ВОССТАНОВИТЬ ВСЕ ИГРЫ</button>
+<p class="hint">Нажми ✖ рядом с игрой, чтобы удалить её из рулетки.</p>
 </div>
 
 <div class="panel">
@@ -62,9 +62,15 @@ canvas{width:100%;display:block}
 </div>
 
 <script>
-const games=[
-"🏒 NHL","🥷 MORTAL KOMBAT","🏎️ FORMULA 1","⚽ FIFA","🥊 UFC"
+const defaultGames=[
+"🏒 NHL",
+"🥷 MORTAL KOMBAT",
+"🏎️ FORMULA 1",
+"⚽ FIFA",
+"🥊 UFC"
 ];
+
+let games=[...defaultGames];
 
 const fighters=[
 "Скорпион","Саб-Зиро","Лю Кан","Кун Лао","Райдэн",
@@ -81,24 +87,75 @@ const result=document.getElementById("result");
 const status=document.getElementById("status");
 const spin=document.getElementById("spin");
 const history=document.getElementById("history");
+const gamesBox=document.getElementById("games");
 
 let rotation=0;
 let busy=false;
 let currentItems=games;
 let results=[];
-let phase="main";
+
+function renderGames(){
+ gamesBox.innerHTML="";
+
+ if(games.length===0){
+  gamesBox.innerHTML='<p style="color:#929bad;grid-column:span 2">Список пуст. Восстанови игры.</p>';
+  spin.disabled=true;
+ }else{
+  spin.disabled=false;
+ }
+
+ games.forEach((game,index)=>{
+  const row=document.createElement("div");
+  row.className="game-row";
+
+  const name=document.createElement("div");
+  name.className="game";
+  name.textContent=game;
+
+  const remove=document.createElement("button");
+  remove.className="remove";
+  remove.textContent="✖";
+  remove.title="Удалить игру";
+  remove.addEventListener("click",()=>{
+   if(busy)return;
+   games.splice(index,1);
+   currentItems=games;
+   renderGames();
+   rotation=0;
+   draw();
+   result.textContent="ГОТОВ?";
+   status.textContent="Игра удалена из списка.";
+  });
+
+  row.appendChild(name);
+  row.appendChild(remove);
+  gamesBox.appendChild(row);
+ });
+}
 
 function draw(){
  const items=currentItems;
  const n=items.length;
- const step=2*Math.PI/n;
  ctx.clearRect(0,0,600,600);
+
+ if(n===0){
+  ctx.beginPath();
+  ctx.arc(300,300,285,0,Math.PI*2);
+  ctx.fillStyle="#242d40";
+  ctx.fill();
+  return;
+ }
+
+ const step=2*Math.PI/n;
+
  ctx.save();
  ctx.translate(300,300);
  ctx.rotate(rotation);
+
  for(let i=0;i<n;i++){
   const start=-Math.PI/2+i*step;
   const end=start+step;
+
   ctx.beginPath();
   ctx.moveTo(0,0);
   ctx.arc(0,0,285,start,end);
@@ -108,17 +165,21 @@ function draw(){
   ctx.strokeStyle="#f2d394";
   ctx.lineWidth=3;
   ctx.stroke();
+
   ctx.save();
   ctx.rotate(start+step/2);
   ctx.textAlign="right";
   ctx.textBaseline="middle";
   ctx.fillStyle="white";
   ctx.font="bold "+(n>15?"15":"19")+"px Arial";
+
   let label=items[i];
   if(label.length>18)label=label.slice(0,17)+"…";
+
   ctx.fillText(label,270,0);
   ctx.restore();
  }
+
  ctx.beginPath();
  ctx.arc(0,0,28,0,Math.PI*2);
  ctx.fillStyle="#101725";
@@ -130,28 +191,45 @@ function draw(){
 }
 
 function showHistory(){
- history.innerHTML=results.map(x=>"<div>"+x+"</div>").join("");
+ history.innerHTML=results.map(x=>{
+  const div=document.createElement("div");
+  div.textContent=x;
+  return div.outerHTML;
+ }).join("");
 }
 
 function runWheel(items,callback){
  currentItems=items;
  rotation=0;
  draw();
+
  const n=items.length;
+
+ if(n===0){
+  callback(null,-1);
+  return;
+ }
+
  const index=Math.floor(Math.random()*n);
  const step=2*Math.PI/n;
- const target=-Math.PI/2-(index+0.5)*step;
+
+ // Центр выбранного сектора точно совмещается со стрелкой сверху.
+ const target=-(index+0.5)*step;
+
  const delta=((target-rotation)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
  const start=rotation;
  const finish=start+Math.PI*2*7+delta;
+
  const duration=4800;
  const began=performance.now();
 
  function animate(now){
   const t=Math.min((now-began)/duration,1);
   const ease=1-Math.pow(1-t,5);
+
   rotation=start+(finish-start)*ease;
   draw();
+
   if(t<1){
    requestAnimationFrame(animate);
   }else{
@@ -160,33 +238,42 @@ function runWheel(items,callback){
    callback(items[index],index);
   }
  }
+
  requestAnimationFrame(animate);
 }
 
 function finish(){
  busy=false;
- spin.disabled=false;
+ spin.disabled=games.length===0;
  spin.textContent="🎡 КРУТИТЬ СНОВА";
 }
 
 function start(){
  if(busy)return;
+
+ if(games.length===0){
+  result.textContent="НЕТ ИГР";
+  status.textContent="Восстанови список игр.";
+  return;
+ }
+
  busy=true;
  spin.disabled=true;
  spin.textContent="КОЛЕСО КРУТИТСЯ...";
+
  results=[];
  history.textContent="Выбираем игру...";
+
  stage.textContent="ЭТАП 1 — ВЫБОР ИГРЫ";
  result.textContent="...";
  status.textContent="Главная рулетка вращается!";
 
- runWheel(games,(game)=>{
-  const clean=game.replace(/^.{2}\s/,"");
+ runWheel([...games],(game)=>{
   result.textContent=game;
   results.push("🎮 Игра: "+game);
   showHistory();
 
-  if(clean!=="MORTAL KOMBAT"){
+  if(!game.includes("MORTAL KOMBAT")){
    stage.textContent="ИГРА ВЫБРАНА";
    status.textContent="Дополнительных рулеток нет.";
    finish();
@@ -210,6 +297,7 @@ function chooseFighter(player,chosen){
   chosen.push(fighter);
   results.push("👤 Игрок "+player+": "+fighter);
   showHistory();
+
   result.textContent=fighter;
   status.textContent="Игрок "+player+" — "+fighter;
 
@@ -228,17 +316,41 @@ spin.addEventListener("click",start);
 
 document.getElementById("reset").addEventListener("click",()=>{
  if(busy)return;
+
  rotation=0;
  currentItems=games;
  results=[];
+
  stage.textContent="ГЛАВНАЯ РУЛЕТКА";
  result.textContent="ГОТОВ?";
  status.textContent="Запускай главную рулетку!";
  history.textContent="Пока результатов нет";
+
  spin.textContent="🎡 КРУТИТЬ";
+ spin.disabled=games.length===0;
+
  draw();
 });
 
+document.getElementById("restore").addEventListener("click",()=>{
+ if(busy)return;
+
+ games=[...defaultGames];
+ currentItems=games;
+ rotation=0;
+ results=[];
+
+ renderGames();
+ draw();
+
+ stage.textContent="ГЛАВНАЯ РУЛЕТКА";
+ result.textContent="ГОТОВ?";
+ status.textContent="Все пять игр восстановлены!";
+ history.textContent="Пока результатов нет";
+ spin.textContent="🎡 КРУТИТЬ";
+});
+
+renderGames();
 draw();
 </script>
 </body>
